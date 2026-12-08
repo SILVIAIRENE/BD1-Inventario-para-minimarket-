@@ -1,0 +1,68 @@
+# ==============================================================================
+# Docker Compose — Minimarket Santiago
+# Base de datos + backend Django + frontend Nginx
+# ==============================================================================
+
+name: minimarket
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: minimarket_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: minimarket
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: minimarket123
+    ports:
+      - "5434:5432"
+    volumes:
+      - minimarket_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d minimarket"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: minimarket_backend
+    restart: unless-stopped
+    ports:
+      - "8010:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      USE_SQLITE: "0"
+      POSTGRES_DB: minimarket
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: minimarket123
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      DEBUG: "True"
+      ALLOWED_HOSTS: localhost,127.0.0.1,backend
+      CSRF_TRUSTED_ORIGINS: http://localhost:8080,http://127.0.0.1:8080,http://localhost:8010,http://127.0.0.1:8010
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/entrar/"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  frontend:
+    build:
+      context: ./docker/frontend
+      dockerfile: Dockerfile
+    container_name: minimarket_frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  minimarket_postgres:

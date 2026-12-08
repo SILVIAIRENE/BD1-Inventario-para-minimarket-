@@ -24,9 +24,16 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-w5=08t6&#6=k_q!=awqj!uec35gl%!lp$=j2gsi(zyl%o+7*xd'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get("DEBUG", "True") == "True"
 
-ALLOWED_HOSTS = []
+_hosts = os.environ.get("ALLOWED_HOSTS", "")
+ALLOWED_HOSTS = [host.strip() for host in _hosts.split(",") if host.strip()]
+
+_origenes = os.environ.get("CSRF_TRUSTED_ORIGINS", "")
+if _origenes.strip():
+    CSRF_TRUSTED_ORIGINS = [
+        origen.strip() for origen in _origenes.split(",") if origen.strip()
+    ]
 
 
 # Application definition
