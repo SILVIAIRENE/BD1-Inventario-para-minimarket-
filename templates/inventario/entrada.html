@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Nueva entrada · Minimarket Santiago{% endblock %}
+
+{% block content %}
+<section class="tarjeta estrecha">
+  <p class="kicker">Stock</p>
+  <h1>Nueva entrada</h1>
+  <p>Un lote nuevo. La cantidad que anotas es la que queda disponible para vender.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Guardar entrada</button>
+  </form>
+</section>
+{% endblock %}

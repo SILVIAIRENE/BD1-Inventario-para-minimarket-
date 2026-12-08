@@ -1,0 +1,51 @@
+{% load i18n paginas %}
+<nav class="paginacion paginacion-admin" aria-label="Páginas">
+  {% if cl.page_num > 1 %}
+    <a class="pagina-btn" href="{% admin_pagina cl -1 %}">Anterior</a>
+  {% else %}
+    <span class="pagina-btn" aria-disabled="true">Anterior</span>
+  {% endif %}
+  <span class="pagina-estado">Página {{ cl.page_num }} de {{ cl.paginator.num_pages|default:1 }}</span>
+  {% admin_hay_siguiente cl as hay_siguiente %}
+  {% if hay_siguiente %}
+    <a class="pagina-btn" href="{% admin_pagina cl 1 %}">Siguiente</a>
+  {% else %}
+    <span class="pagina-btn" aria-disabled="true">Siguiente</span>
+  {% endif %}
+</nav>
+{% if cl.formset and cl.result_count %}
+  <input type="submit" name="_save" class="default" value="{% translate 'Save' %}">
+{% endif %}
+<style>
+  .paginacion-admin {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0.8rem 0;
+    float: none;
+  }
+  .paginacion-admin .pagina-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 6.6rem;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid #d9d9de;
+    border-radius: 12px;
+    background: #f7f7f8;
+    color: #3f3f46;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .paginacion-admin .pagina-btn[aria-disabled="true"] {
+    color: #c4c4cc;
+    background: #f3f3f5;
+  }
+  .paginacion-admin .pagina-estado {
+    min-width: 8.5rem;
+    text-align: center;
+    color: #27272a;
+    font-weight: 650;
+  }
+</style>

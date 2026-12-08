@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Proveedores · Minimarket Santiago{% endblock %}
+
+{% block content %}
+<p class="kicker">Compras y proveedores</p>
+<div class="venta-cabeza">
+  <div>
+    <h1>Proveedores</h1>
+    <p>Quienes traen la mercadería, con su teléfono y dirección.</p>
+  </div>
+  <a class="boton" href="{% url 'personas:proveedor_nuevo' %}">Nuevo proveedor</a>
+</div>
+<form class="buscar" method="get">
+  <input type="search" name="q" value="{{ consulta }}" placeholder="Buscar por nombre, teléfono o qué trae...">
+  <select name="estado" onchange="this.form.submit()">
+    <option value="">Todos los estados</option>
+    <option value="activo" {% if estado == "activo" %}selected{% endif %}>Activos</option>
+    <option value="inactivo" {% if estado == "inactivo" %}selected{% endif %}>Inactivos</option>
+  </select>
+</form>
+<table>
+  <thead>
+    <tr>
+      <th>Proveedor</th><th>Teléfono</th><th>Dirección</th><th>Registro</th><th>Estado</th><th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for fila in filas %}
+      <tr>
+        <td>
+          <strong>{{ fila.empresa|default:fila.nombre }}</strong>
+          {% if fila.descripcion %}<br><small>{{ fila.descripcion }}</small>{% endif %}
+        </td>
+        <td>{{ fila.telefono|default:"—" }}</td>
+        <td>{{ fila.direccion|default:"—" }}</td>
+        <td>{{ fila.fecha_registro|date:"d/m/Y" }}</td>
+        <td>{{ fila.get_estado_display }}</td>
+        <td class="acciones-fila">
+          <a href="{% url 'personas:proveedor_editar' fila.pk %}">Editar</a>
+          <form method="post" action="{% url 'personas:proveedor_estado' fila.pk %}">
+            {% csrf_token %}
+            <button class="texto" type="submit">{% if fila.estado == "activo" %}Desactivar{% else %}Activar{% endif %}</button>
+          </form>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6">Todavía no hay proveedores.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p>{{ activos }} activos · {{ inactivos }} inactivos</p>
+{% include "incluye/paginacion.html" with pagina=pagina %}
+{% endblock %}

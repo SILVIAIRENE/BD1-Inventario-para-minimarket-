@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Abrir caja · Minimarket Santiago{% endblock %}
+
+{% block content %}
+<section class="tarjeta estrecha">
+  <p class="kicker">Inicio de turno</p>
+  <h1>¿Con cuánto dinero abres?</h1>
+  <p>Ese monto es la base. Al cerrar se compara con lo contado.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Abrir caja</button>
+  </form>
+</section>
+{% endblock %}

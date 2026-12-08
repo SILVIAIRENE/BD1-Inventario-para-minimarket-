@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Cerrar caja · Minimarket Santiago{% endblock %}
+
+{% block content %}
+<section class="tarjeta estrecha">
+  <p class="kicker">Cierre</p>
+  <h1>Cuenta el efectivo.</h1>
+  <p>Base Bs {{ caja.cash_in }}. Debería haber <b>Bs {{ esperado }}</b>.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Cerrar turno</button>
+  </form>
+</section>
+{% endblock %}

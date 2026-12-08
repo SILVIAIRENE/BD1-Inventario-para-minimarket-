@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Margen · Minimarket Santiago{% endblock %}
+
+{% block content %}
+<h1>Margen por producto</h1>
+<p>Solo entran las ventas registradas. El costo es el que tenía el lote al cobrar.</p>
+<table>
+  <thead>
+    <tr>
+      <th>Producto</th>
+      <th>Cantidad</th>
+      <th>Margen</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for fila in filas %}
+      <tr>
+        <td>{{ fila.lote__producto__nombre }}</td>
+        <td>{{ fila.unidades }}</td>
+        <td>{{ fila.margen }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="3">Todavía no hay ventas registradas.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% include "incluye/paginacion.html" with pagina=pagina %}
+{% endblock %}

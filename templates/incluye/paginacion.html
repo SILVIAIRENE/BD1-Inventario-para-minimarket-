@@ -1,0 +1,13 @@
+<nav class="paginacion" aria-label="Páginas">
+  {% if pagina.has_previous %}
+    <a class="pagina-btn" href="{{ pagina.url_anterior }}">Anterior</a>
+  {% else %}
+    <span class="pagina-btn" aria-disabled="true">Anterior</span>
+  {% endif %}
+  <span class="pagina-estado">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  {% if pagina.has_next %}
+    <a class="pagina-btn" href="{{ pagina.url_siguiente }}">Siguiente</a>
+  {% else %}
+    <span class="pagina-btn" aria-disabled="true">Siguiente</span>
+  {% endif %}
+</nav>

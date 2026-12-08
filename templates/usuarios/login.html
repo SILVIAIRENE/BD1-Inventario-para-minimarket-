@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Entrar · Minimarket Santiago{% endblock %}
+{% block cuerpo %}entrada{% endblock %}
+
+{% block content %}
+<section class="portada">
+  <div>
+    <p class="kicker">Prototipo de mostrador</p>
+    <h1>El turno empieza en la caja.</h1>
+    <p class="lead">Carlos cobra. Santiago mira el stock, los vencimientos y si el dinero de la caja cuadró.</p>
+  </div>
+  <section class="tarjeta">
+    <h2>Entrar</h2>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Abrir turno</button>
+    </form>
+    <dl class="pista">
+      <div><dt>Cajero</dt><dd>carlos · carlos123</dd></div>
+      <div><dt>Dueño</dt><dd>santiago · santiago123</dd></div>
+    </dl>
+  </section>
+</section>
+{% endblock %}

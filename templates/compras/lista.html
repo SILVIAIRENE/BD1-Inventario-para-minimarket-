@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Compras · Minimarket Santiago{% endblock %}
+
+{% block content %}
+<p class="kicker">Compras y proveedores</p>
+<div class="venta-cabeza">
+  <div>
+    <h1>Compras</h1>
+    <p>Cada compra suma stock y deja el costo de esa entrada en el lote.</p>
+  </div>
+  <a class="boton" href="{% url 'compras:nueva' %}">Registrar compra</a>
+</div>
+<div class="baldosas">
+  <article class="baldosa">
+    <p class="kicker">Total invertido</p>
+    <strong>Bs {{ invertido }}</strong>
+    <span>En las compras de esta lista</span>
+  </article>
+  <article class="baldosa">
+    <p class="kicker">Operaciones</p>
+    <strong>{{ operaciones }}</strong>
+    <span>Compras registradas</span>
+  </article>
+  <article class="baldosa">
+    <p class="kicker">Proveedor principal</p>
+    <strong>{% if principal %}{{ principal.proveedor__empresa|default:principal.proveedor__nombre }}{% else %}—{% endif %}</strong>
+    <span>{% if principal %}Bs {{ principal.acumulado }} acumulados{% else %}Todavía no hay compras{% endif %}</span>
+  </article>
+</div>
+<form class="buscar" method="get">
+  <input type="search" name="q" value="{{ consulta }}" placeholder="Buscar por proveedor...">
+  <select name="proveedor">
+    <option value="">Todos los proveedores</option>
+    {% for item in proveedores %}
+      <option value="{{ item.pk }}" {% if proveedor == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.empresa|default:item.nombre }}</option>
+    {% endfor %}
+  </select>
+  <input type="date" name="desde" value="{{ desde }}">
+  <input type="date" name="hasta" value="{{ hasta }}">
+  <button type="submit">Filtrar</button>
+</form>
+<table>
+  <thead>
+    <tr>
+      <th>N.º</th><th>Fecha</th><th>Proveedor</th><th>Registrado por</th><th>Líneas</th><th>Total</th><th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for fila in filas %}
+      <tr>
+        <td>#{{ fila.pk }}</td>
+        <td>{{ fila.fecha|date:"d/m/Y H:i" }}</td>
+        <td>{{ fila.proveedor.empresa|default:fila.proveedor.nombre }}</td>
+        <td>{{ fila.usuario }}</td>
+        <td>{{ fila.lineas }}</td>
+        <td>Bs {{ fila.total }}</td>
+        <td><a href="{% url 'compras:detalle' fila.pk %}">Ver</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7">Todavía no hay compras.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% include "incluye/paginacion.html" with pagina=pagina %}
+{% endblock %}

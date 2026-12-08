@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Ventas · Minimarket Santiago{% endblock %}
+
+{% block content %}
+<p class="kicker">Administración</p>
+<h1>Ventas</h1>
+<p>Tickets ya cobrados. No se editan desde aquí: una venta se anula en el ticket.</p>
+<table>
+  <thead>
+    <tr>
+      <th>Ticket</th><th>Fecha</th><th>Cajero</th><th>Total</th><th>Estado</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for fila in filas %}
+      <tr>
+        <td><a href="{% url 'ventas:ticket' fila.pk %}?desde=lista">Venta {{ fila.pk }}</a></td>
+        <td>{{ fila.fecha|date:"d/m/Y H:i" }}</td>
+        <td>{{ fila.caja.usuario }}</td>
+        <td>{{ fila.total }}</td>
+        <td>{{ fila.get_estado_display }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5">Todavía no hay ventas.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% include "incluye/paginacion.html" with pagina=pagina %}
+{% endblock %}

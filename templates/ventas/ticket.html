@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Comprobante {{ venta.pk }} · Minimarket Santiago{% endblock %}
+
+{% block content %}
+<div class="velo">
+  <section class="hoja" role="dialog" aria-labelledby="titulo-comprobante">
+    <header class="hoja-barra">
+      <div>
+        <strong id="titulo-comprobante">Comprobante de venta</strong>
+        <small>{{ datos.nombre_local|default:"Minimarket Santiago" }}</small>
+      </div>
+      <a class="cerrar-x" href="{% if request.GET.desde == 'lista' %}{% url 'ventas:lista' %}{% else %}{% url 'ventas:vender' %}{% endif %}" aria-label="Cerrar">×</a>
+    </header>
+
+    <div class="tira" id="papel">
+    <div class="corte arriba" aria-hidden="true"></div>
+    <article class="papel">
+      <p class="papel-local">{{ datos.nombre_local|default:"Minimarket Santiago" }}</p>
+      <p>{{ venta.caja.usuario }}</p>
+      {% if datos.direccion %}<p>{{ datos.direccion }}</p>{% endif %}
+      {% if datos.telefono %}<p>Tel: {{ datos.telefono }}</p>{% endif %}
+
+      <div class="papel-meta">
+        <span>COMPROBANTE DE VENTA</span>
+        <b>#{{ venta.pk }}</b>
+      </div>
+      <p class="papel-dato"><span>Fecha y hora</span><b>{{ venta.fecha|date:"d/m/Y, H:i" }}</b></p>
+      <p class="papel-dato"><span>Atendido por</span><b>{{ venta.caja.usuario }}</b></p>
+      <p class="papel-dato"><span>Forma de pago</span><b>EFECTIVO</b></p>
+
+      <table class="papel-lineas">
+        <thead>
+          <tr><th>Cant.</th><th>Detalle</th><th>P. unit</th><th>Total</th></tr>
+        </thead>
+        <tbody>
+          {% for linea in lineas %}
+            <tr>
+              <td>{{ linea.cantidad|floatformat:"-3" }}</td>
+              <td>{{ linea.nombre }}</td>
+              <td>{{ linea.precio }}</td>
+              <td>{{ linea.total }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <p class="papel-dato"><span>Total artículos</span><b>{{ piezas|floatformat:"-3" }}</b></p>
+      {% if venta.descuento %}
+        <p class="papel-dato"><span>Descuento</span><b>{{ venta.descuento }}</b></p>
+      {% endif %}
+      <p class="papel-pagar"><span>Total a pagar</span><b>Bs {{ venta.total }}</b></p>
+      <p class="papel-dato"><span>Recibido</span><b>Bs {{ venta.monto_recibido }}</b></p>
+      <p class="papel-dato"><span>Cambio</span><b>Bs {{ venta.vuelto }}</b></p>
+
+      {% if datos.mensaje_ticket %}<p class="papel-gracias">{{ datos.mensaje_ticket }}</p>{% endif %}
+      <p class="papel-nota">Documento interno de mostrador</p>
+    </article>
+    <div class="corte" aria-hidden="true"></div>
+    </div>
+
+    <footer class="hoja-acciones">
+      <a class="boton secundario" href="{% if request.GET.desde == 'lista' %}{% url 'ventas:lista' %}{% else %}{% url 'ventas:vender' %}{% endif %}">Cerrar</a>
+      <a class="boton secundario" href="{% url 'ventas:pdf' venta.pk %}">Descargar PDF</a>
+      <button type="button" onclick="window.print()">Imprimir ticket</button>
+    </footer>
+    {% if perms.ventas.anular_venta and venta.estado == "registrada" and venta.caja.estado == "abierta" %}
+      <form class="hoja-anular" method="post" action="{% url 'ventas:anular' venta.pk %}">
+        {% csrf_token %}
+        <button class="texto" type="submit">Anular venta</button>
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

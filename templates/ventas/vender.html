@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% load l10n %}
+
+{% block title %}Registrar venta · Minimarket Santiago{% endblock %}
+{% block cuerpo %}ancho{% endblock %}
+
+{% block content %}
+{% if not caja %}
+  <section class="tarjeta estrecha">
+    <p class="kicker">Mostrador</p>
+    <h1>Primero abre la caja.</h1>
+    <p>Sin turno abierto no se puede cobrar.</p>
+    {% if perms.caja.abrir_caja %}
+      <a class="boton" href="{% url 'caja:abrir' %}">Abrir caja</a>
+    {% else %}
+      <p>Pide al administrador que abra la caja.</p>
+    {% endif %}
+  </section>
+{% else %}
+  <header class="venta-cabeza">
+    <div>
+      <p class="kicker">Mostrador</p>
+      <h1>Registrar venta</h1>
+      <p>Toca un producto para sumarlo al ticket. El precio sale del catálogo.</p>
+    </div>
+    <p class="hoy">
+      <span>Hoy</span>
+      <strong>Bs {{ ventas_hoy }}</strong>
+      <span>{% if n_ventas == 1 %}1 venta{% else %}{{ n_ventas }} ventas{% endif %}</span>
+    </p>
+  </header>
+
+  <div class="pos">
+    <section class="catalogo">
+      <form class="buscar" method="get" action="{% url 'ventas:vender' %}">
+        {% if categoria_activa %}<input type="hidden" name="categoria" value="{{ categoria_activa }}">{% endif %}
+        <input type="search" name="q" value="{{ consulta }}" placeholder="Buscar producto por nombre..." autofocus>
+      </form>
+      <nav class="chips" aria-label="Tipos de producto">
+        <a class="{% if not categoria_activa %}activa{% endif %}" href="{% url 'ventas:vender' %}{% if consulta %}?q={{ consulta|urlencode }}{% endif %}">Todas</a>
+        {% for categoria in categorias %}
+          <a class="{% if categoria_activa == categoria.pk %}activa{% endif %}" href="{% url 'ventas:vender' %}?{% if consulta %}q={{ consulta|urlencode }}&{% endif %}categoria={{ categoria.pk }}">{{ categoria.nombre }}</a>
+        {% endfor %}
+      </nav>
+
+      <div class="rejilla">
+        {% for grupo in grupos %}
+          {% for producto in grupo.productos %}
+            <form method="post" action="{% url 'ventas:agregar' %}">
+              {% csrf_token %}
+              <input type="hidden" name="barcode" value="{{ producto.barcode }}">
+              <input type="hidden" name="cantidad" value="1">
+              <input type="hidden" name="q" value="{{ consulta }}">
+              {% if categoria_activa %}<input type="hidden" name="categoria" value="{{ categoria_activa }}">{% endif %}
+              <button class="ficha{% if producto.en_ticket %} elegida{% endif %}" type="submit">
+                {% if producto.en_ticket %}<em>{{ producto.en_ticket|floatformat:"-3" }}</em>{% endif %}
+                <small>{{ producto.categoria.nombre }}</small>
+                <strong>{{ producto.nombre }}</strong>
+                <span class="precio">Bs {{ producto.precio_venta }}</span>
+                <span class="quedan">Quedan {{ producto.stock|floatformat:"-3" }}</span>
+              </button>
+            </form>
+          {% endfor %}
+        {% empty %}
+          <p class="vacio">{% if categoria_activa %}Todavía no hay productos en este tipo.{% else %}No hay productos con ese nombre o código.{% endif %}</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <aside class="ticket actual">
+      <div class="ticket-cabeza">
+        <h2>Ticket {% if piezas %}<em>{{ piezas|floatformat:"-3" }}</em>{% endif %}</h2>
+        {% if lineas %}
+          <form method="post" action="{% url 'ventas:vaciar' %}">
+            {% csrf_token %}
+            <input type="hidden" name="q" value="{{ consulta }}">
+            {% if categoria_activa %}<input type="hidden" name="categoria" value="{{ categoria_activa }}">{% endif %}
+            <button class="texto" type="submit">Vaciar</button>
+          </form>
+        {% endif %}
+      </div>
+
+      {% for linea in lineas %}
+        <article class="renglon">
+          <div>
+            <strong>{% if linea.producto %}{{ linea.producto.nombre }}{% else %}{{ linea.barcode }}{% endif %}</strong>
+            {% if linea.producto %}<small>Bs {{ linea.producto.precio_venta }} c/u</small>{% endif %}
+          </div>
+          <div class="paso">
+            <form method="post" action="{% url 'ventas:restar' %}">
+              {% csrf_token %}
+              <input type="hidden" name="barcode" value="{{ linea.barcode }}">
+              <input type="hidden" name="q" value="{{ consulta }}">
+              {% if categoria_activa %}<input type="hidden" name="categoria" value="{{ categoria_activa }}">{% endif %}
+              <button type="submit" aria-label="Quitar uno">−</button>
+            </form>
+            <span>{{ linea.cantidad|floatformat:"-3" }}</span>
+            <form method="post" action="{% url 'ventas:agregar' %}">
+              {% csrf_token %}
+              <input type="hidden" name="barcode" value="{{ linea.barcode }}">
+              <input type="hidden" name="cantidad" value="1">
+              <input type="hidden" name="q" value="{{ consulta }}">
+              {% if categoria_activa %}<input type="hidden" name="categoria" value="{{ categoria_activa }}">{% endif %}
+              <button type="submit" aria-label="Sumar uno">+</button>
+            </form>
+          </div>
+          <b>Bs {{ linea.subtotal }}</b>
+        </article>
+      {% empty %}
+        <p class="vacio">Todavía no agregaste productos.</p>
+      {% endfor %}
+
+      <p class="total"><span>Total</span><b>Bs {{ bruto }}</b></p>
+
+      {% if lineas %}
+        <form id="cobro" method="post" action="{% url 'ventas:confirmar' %}" data-total="{{ bruto|unlocalize }}">
+          {% csrf_token %}
+          <input type="hidden" name="q" value="{{ consulta }}">
+          <input type="hidden" name="descuento" value="0">
+          {% if categoria_activa %}<input type="hidden" name="categoria" value="{{ categoria_activa }}">{% endif %}
+          <p class="pago-titulo">¿Cómo paga el cliente?</p>
+          <p class="efectivo">Efectivo</p>
+          <label for="recibido">Recibido del cliente</label>
+          <input id="recibido" name="monto_recibido" inputmode="decimal" autocomplete="off" placeholder="Bs" required>
+          <div class="billetes">
+            <button type="button" data-monto="exacto">Exacto</button>
+            <button type="button" data-monto="20">Bs 20</button>
+            <button type="button" data-monto="50">Bs 50</button>
+            <button type="button" data-monto="100">Bs 100</button>
+            <button type="button" data-monto="200">Bs 200</button>
+          </div>
+          <p class="cambio"><span>Cambio a devolver</span><strong id="cambio">Bs 0.00</strong></p>
+          <button class="cobrar" type="submit">Cobrar Bs {{ bruto }} en efectivo</button>
+        </form>
+        <script>
+          const cobro = document.getElementById("cobro");
+          const recibido = document.getElementById("recibido");
+          const cambio = document.getElementById("cambio");
+          const total = Number(cobro.dataset.total);
+          function montoTexto(valor) {
+            return valor.toFixed(2).replace(".", ",");
+          }
+          function pintar(valor) {
+            cambio.textContent = "Bs " + montoTexto(Math.max(0, valor - total));
+          }
+          cobro.querySelectorAll("[data-monto]").forEach((boton) => {
+            boton.addEventListener("click", () => {
+              const monto = boton.dataset.monto === "exacto" ? total : Number(boton.dataset.monto);
+              recibido.value = montoTexto(monto);
+              pintar(monto);
+            });
+          });
+          recibido.addEventListener("input", () => {
+            const valor = Number(String(recibido.value).replace(",", ".")) || 0;
+            pintar(valor);
+          });
+        </script>
+      {% endif %}
+    </aside>
+  </div>
+
+  {% if comprobante %}
+    <div class="velo">
+      <section class="recibo" role="dialog" aria-labelledby="titulo-venta">
+        <div class="recibo-cuerpo">
+        <span class="ok" aria-hidden="true">✓</span>
+        <h2 id="titulo-venta">Venta registrada</h2>
+        <p class="recibo-numero">Comprobante #{{ comprobante.pk }}</p>
+        {% for linea in comprobante.lineas_ticket %}
+          <p class="recibo-linea">
+            <span>{{ linea.cantidad|floatformat:"-3" }} × {{ linea.nombre }}</span>
+            <b>Bs {{ linea.total }}</b>
+          </p>
+        {% endfor %}
+        <p class="recibo-total"><span>Total</span><b>Bs {{ comprobante.total }}</b></p>
+        <p class="recibo-linea"><span>Pago</span><b>Efectivo</b></p>
+        <p class="recibo-linea"><span>Recibido</span><b>Bs {{ comprobante.monto_recibido }}</b></p>
+        <p class="cambio"><span>Cambio</span><strong>Bs {{ comprobante.vuelto }}</strong></p>
+        <a class="boton secundario ver-comprobante" href="{% url 'ventas:ticket' comprobante.pk %}">Ver / Imprimir comprobante</a>
+        <a class="boton nueva-venta" href="{% url 'ventas:vender' %}">Nueva venta</a>
+        </div>
+        <div class="corte" aria-hidden="true"></div>
+      </section>
+    </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

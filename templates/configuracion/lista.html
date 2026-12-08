@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Configuración · Minimarket Santiago{% endblock %}
+
+{% block content %}
+<h1>Configuración</h1>
+<p><a href="{% url 'configuracion:nueva' %}">Nuevo parámetro</a></p>
+<table>
+  <thead>
+    <tr>
+      <th>Clave</th>
+      <th>Valor</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for parametro in parametros %}
+      <tr>
+        <td>{{ parametro.clave }}</td>
+        <td>{{ parametro.valor }}</td>
+        <td><a href="{% url 'configuracion:editar' parametro.pk %}">Editar</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="3">Todavía no hay parámetros.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% include "incluye/paginacion.html" with pagina=pagina %}
+{% endblock %}

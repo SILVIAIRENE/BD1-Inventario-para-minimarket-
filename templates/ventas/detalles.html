@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Detalle de ventas · Minimarket Santiago{% endblock %}
+
+{% block content %}
+<p class="kicker">Administración</p>
+<h1>Detalle de ventas</h1>
+<p>Cada línea guardó el precio y el costo del momento del cobro.</p>
+<table>
+  <thead>
+    <tr>
+      <th>Venta</th><th>Producto</th><th>Cantidad</th><th>Precio</th><th>Costo</th><th>Subtotal</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for fila in filas %}
+      <tr>
+        <td><a href="{% url 'ventas:ticket' fila.venta_id %}">Venta {{ fila.venta_id }}</a></td>
+        <td>{{ fila.lote.producto.nombre }}</td>
+        <td>{{ fila.cantidad|floatformat:"-3" }}</td>
+        <td>{{ fila.precio_historico }}</td>
+        <td>{{ fila.costo_historico }}</td>
+        <td>{{ fila.subtotal }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6">Todavía no hay líneas de venta.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% include "incluye/paginacion.html" with pagina=pagina %}
+{% endblock %}

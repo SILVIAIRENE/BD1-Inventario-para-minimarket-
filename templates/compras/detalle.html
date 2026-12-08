@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Compra {{ compra.pk }} · Minimarket Santiago{% endblock %}
+
+{% block content %}
+<p class="kicker">Compra #{{ compra.pk }}</p>
+<h1>{{ compra.proveedor.empresa|default:compra.proveedor.nombre }}</h1>
+<p>{{ compra.fecha|date:"d/m/Y H:i" }} · {{ compra.usuario }} · Bs {{ compra.total }}</p>
+{% if compra.caja %}
+  <p>Pagada con la caja de {{ compra.caja.usuario }}. Ese monto baja el efectivo de ese turno.</p>
+{% else %}
+  <p>No salió de la gaveta.</p>
+{% endif %}
+<table>
+  <thead>
+    <tr><th>Producto</th><th>Lote</th><th>Cantidad</th><th>Costo</th><th>Subtotal</th></tr>
+  </thead>
+  <tbody>
+    {% for linea in compra.detalles.all %}
+      <tr>
+        <td>{{ linea.producto.nombre }}</td>
+        <td>{{ linea.lote.codigo_lote }}</td>
+        <td>{{ linea.cantidad|floatformat:"-3" }}</td>
+        <td>{{ linea.costo_unitario }}</td>
+        <td>{{ linea.subtotal }}</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p class="acciones"><a class="boton secundario" href="{% url 'compras:lista' %}">Volver</a></p>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Productos · Minimarket Santiago{% endblock %}
+
+{% block content %}
+<p class="kicker">Administración</p>
+<h1>Productos</h1>
+<p class="acciones"><a class="boton" href="{% url 'catalogo:producto_nuevo' %}">Nuevo producto</a></p>
+<table>
+  <thead>
+    <tr>
+      <th>Nombre</th><th>Código</th><th>Categoría</th><th>Precio</th><th>Estado</th><th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for fila in filas %}
+      <tr>
+        <td>{{ fila.nombre }}</td>
+        <td>{{ fila.barcode }}</td>
+        <td>{{ fila.categoria }}</td>
+        <td>{{ fila.precio_venta }}</td>
+        <td>{{ fila.get_estado_display }}</td>
+        <td><a href="{% url 'catalogo:producto_editar' fila.pk %}">Editar</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6">Todavía no hay productos.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% include "incluye/paginacion.html" with pagina=pagina %}
+{% endblock %}

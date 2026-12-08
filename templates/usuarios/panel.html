@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Inicio · Minimarket Santiago{% endblock %}
+
+{% block content %}
+<p class="kicker">{{ user.rol }}</p>
+<h1>Hola, {{ user.first_name }}.</h1>
+
+<div class="baldosas">
+  {% if perms.ventas.registrar_venta and not perms.caja.abrir_caja %}
+    <article class="baldosa abierta">
+      <p class="kicker">Mostrador</p>
+      <strong>Registrar venta</strong>
+      <span>El turno y los gastos los ve el administrador.</span>
+      <a class="boton" href="{% url 'ventas:vender' %}">Cobrar</a>
+    </article>
+  {% elif caja %}
+    <article class="baldosa abierta">
+      <p class="kicker">Turno abierto</p>
+      <strong>Bs {{ caja.cash_in }}</strong>
+      <span>Dinero al abrir</span>
+      <a class="boton" href="{% url 'ventas:vender' %}">Cobrar</a>
+    </article>
+  {% elif perms.caja.abrir_caja %}
+    <article class="baldosa">
+      <p class="kicker">Sin turno</p>
+      <strong>Caja cerrada</strong>
+      <span>Anota el efectivo antes de vender.</span>
+      <a class="boton" href="{% url 'caja:abrir' %}">Abrir caja</a>
+    </article>
+  {% endif %}
+  {% if perms.usuarios.add_usuario %}
+    <article class="baldosa">
+      <p class="kicker">Personal</p>
+      <strong>Usuarios</strong>
+      <span>Un cajero cobra. El administrador ve los costos.</span>
+      <a class="boton secundario" href="{% url 'usuarios:nuevo' %}">Crear usuario</a>
+    </article>
+  {% endif %}
+</div>
+
+{% if perms.ventas.ver_margen %}
+  <div class="dos">
+    <section class="tarjeta">
+      <h2>En el mínimo</h2>
+      {% if stock_bajo.paginator.count %}
+        <ul class="lista">
+          {% for producto in stock_bajo %}
+            <li><span>{{ producto.nombre }}</span><b>{{ producto.stock }}</b></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>Ningún producto activo está en el mínimo.</p>
+      {% endif %}
+      {% include "incluye/paginacion.html" with pagina=stock_bajo %}
+    </section>
+    <section class="tarjeta">
+      <h2>Por vencer</h2>
+      {% if por_vencer.paginator.count %}
+        <ul class="lista">
+          {% for lote in por_vencer %}
+            <li>
+              <span>{{ lote.producto.nombre }} · {{ lote.codigo_lote }}</span>
+              <b>{{ lote.fecha_vencimiento|date:"d/m" }}</b>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>No hay lotes con stock por vencer esta semana.</p>
+      {% endif %}
+      {% include "incluye/paginacion.html" with pagina=por_vencer %}
+    </section>
+  </div>
+{% endif %}
+{% endblock %}

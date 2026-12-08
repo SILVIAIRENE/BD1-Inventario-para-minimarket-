@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Registrar compra · Minimarket Santiago{% endblock %}
+
+{% block content %}
+<section class="tarjeta">
+  <p class="kicker">Compras</p>
+  <h1>Registrar compra</h1>
+  <p>El stock entra en un lote nuevo y el costo del producto pasa a ser el de esta compra. Si se pagó con la gaveta, el total también sale de ese turno.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    {{ formset.management_form }}
+    {% if formset.non_form_errors %}
+      <ul class="errorlist">
+        {% for error in formset.non_form_errors %}<li>{{ error }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+    <div id="lineas">
+      {% for linea in formset %}
+        <div class="linea-compra">
+          {{ linea.as_p }}
+        </div>
+      {% endfor %}
+    </div>
+    <button type="button" id="otra-linea">Otra línea</button>
+    <button type="submit">Guardar compra</button>
+  </form>
+  <template id="linea-vacia">
+    <div class="linea-compra">{{ formset.empty_form.as_p }}</div>
+  </template>
+  <script>
+    const lineas = document.getElementById("lineas");
+    const total = document.getElementById("id_form-TOTAL_FORMS");
+    document.getElementById("otra-linea").addEventListener("click", () => {
+      const indice = Number(total.value);
+      const html = document.getElementById("linea-vacia").innerHTML.replaceAll("__prefix__", indice);
+      lineas.insertAdjacentHTML("beforeend", html);
+      total.value = indice + 1;
+    });
+  </script>
+</section>
+{% endblock %}

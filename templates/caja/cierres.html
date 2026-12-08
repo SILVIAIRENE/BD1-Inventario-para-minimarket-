@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Turnos · Minimarket Santiago{% endblock %}
+
+{% block content %}
+<h1>Turnos</h1>
+<table>
+  <thead>
+    <tr>
+      <th>Caja</th>
+      <th>Usuario</th>
+      <th>Estado</th>
+      <th>Base</th>
+      <th>Contado</th>
+      <th>Diferencia</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for caja in cajas %}
+      <tr>
+        <td>{{ caja.pk }}</td>
+        <td>{{ caja.usuario }}</td>
+        <td>{{ caja.get_estado_display }}</td>
+        <td>{{ caja.cash_in }}</td>
+        <td>{{ caja.monto_contado|default:"—" }}</td>
+        <td>{{ caja.diferencia|default:"—" }}</td>
+        <td>
+          {% if caja.estado == "abierta" %}
+            <a href="{% url 'caja:cerrar_ajena' caja.pk %}">Cerrar</a>
+          {% endif %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7">Todavía no hay turnos.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% include "incluye/paginacion.html" with pagina=pagina %}
+{% endblock %}

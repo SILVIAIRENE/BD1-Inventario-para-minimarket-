@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Categoría · Minimarket Santiago{% endblock %}
+
+{% block content %}
+<section class="tarjeta estrecha">
+  <p class="kicker">Categorías</p>
+  <h1>{% if object %}Editar categoría{% else %}Nueva categoría{% endif %}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Guardar</button>
+  </form>
+</section>
+{% endblock %}

@@ -23,7 +23,7 @@ Para resolver estas problemáticas, se propone el desarrollo e implementación d
 
 Soy Don Santiago, propietario del Minimarket "Santiago". Junto con mi empleado Carlos, operamos este establecimiento comercial y necesitamos un sistema informático que automatice nuestras operaciones diarias para eliminar pérdidas y errores manuales. Actualmente requerimos gestionar un catálogo de productos organizados por **categorías**, controlados mediante **códigos de barra** y alertados por **stock mínimo**. 
 
-Para garantizar la calidad de la mercadería y evitar pérdidas en productos perecederos, el sistema debe registrar el control de **lotes y fechas de vencimiento**. Asimismo, mantenemos un directorio unificado de **personas** que clasifica tanto a nuestros proveedores como a clientes frecuentes. En la parte operativa de caja, cada **usuario** inicia su turno registrando una caja con un monto base de efectivo (`Cash_In`). Durante la jornada se procesan **ventas** asociadas a un **método de pago** (efectivo, QR, tarjeta) y se registran salidas menores o **gastos** justificados de caja. 
+Para garantizar la calidad de la mercadería y evitar pérdidas en productos perecederos, el sistema debe registrar el control de **lotes y fechas de vencimiento**. Asimismo, mantenemos un directorio unificado de **personas** que clasifica tanto a nuestros proveedores como a clientes frecuentes. En la parte operativa de caja, cada **usuario** inicia su turno registrando una caja con un monto base de efectivo (`Cash_In`). Durante la jornada se procesan **ventas** solo en efectivo y se registran salidas menores o **gastos** justificados de caja. 
 
 Finalmente, el sistema debe registrar cada operación de venta detallando las cantidades y el **precio histórico** exacto de los productos al momento de la transacción, además de almacenar parámetros globales de **configuración** del negocio.
 
@@ -33,15 +33,24 @@ Finalmente, el sistema debe registrar cada operación de venta detallando las ca
 
 - **USUARIO:** `ID_Usuario` (PK), Nombre, Apellido, Username, Email, Password, Estado, Es_Admin.
 - **CATEGORIA:** `ID_Categoria` (PK), Nombre, Descripción.
-- **PRODUCTO:** `ID_Producto` (PK), Barcode, Nombre, Descripción, Stock_Min, Precio_Costo, Precio_Venta, Unidad.
-- **LOTE:** `ID_Lote` (PK), Codigo_Lote, Fecha_Vencimiento, Cant_Inicial, Cant_Actual.
+- **PRODUCTO:** `ID_Producto` (PK), `ID_Categoria` (FK), `ID_Usuario` (FK), Barcode, Nombre, Descripción, Stock_Min, Precio_Costo, Precio_Venta, Unidad, Estado.
+- **LOTE:** `ID_Lote` (PK), `ID_Producto` (FK), Codigo_Lote, Fecha_Vencimiento, Costo_Unitario, Cant_Inicial, Cant_Actual.
 - **PERSONA:** `ID_Persona` (PK), Nombre, Apellido, Empresa, Dirección, Teléfono, Tipo_Persona.
-- **CAJA:** `ID_Caja` (PK), Cash_In, Cash_Out, Estado, Fecha_Apertura, Fecha_Cierre.
-- **GASTO:** `ID_Gasto` (PK), Descripción, Monto, Fecha.
-- **VENTA:** `ID_Venta` (PK), Total, Monto_Recibido, Descuento, Fecha.
-- **DETALLE_VENTA:** `ID_Detalle` (PK), Cantidad, Precio_Historico, Subtotal *(Entidad asociativa)*.
-- **METODO_PAGO:** `ID_Metodo_Pago` (PK), Nombre, Estado.
+- **CAJA:** `ID_Caja` (PK), `ID_Usuario` (FK), Cash_In, Monto_Contado, Diferencia, Estado, Fecha_Apertura, Fecha_Cierre.
+- **GASTO:** `ID_Gasto` (PK), `ID_Caja` (FK), Descripción, Monto, Fecha.
+- **VENTA:** `ID_Venta` (PK), `ID_Caja` (FK), `ID_Persona` (FK, opcional), Total, Monto_Recibido, Descuento, Fecha, Estado.
+- **DETALLE_VENTA:** `ID_Detalle` (PK), `ID_Venta` (FK), `ID_Lote` (FK), Cantidad, Precio_Historico, Costo_Historico, Subtotal *(Entidad asociativa)*.
 - **CONFIGURACION:** `ID_Configuracion` (PK), Clave, Valor.
+
+`ID_Persona` y `Fecha_Vencimiento` pueden ir vacíos. En una caja abierta también van vacíos `Monto_Contado`, `Diferencia` y `Fecha_Cierre`; se completan al cerrar. `Cantidad`, `Cant_Inicial` y `Cant_Actual` son decimales. `Barcode` es único. `Codigo_Lote` no se repite dentro del mismo producto.
+
+`Precio_Costo` y `Precio_Venta` son los precios vigentes del producto. `Costo_Unitario` es el costo de esa partida. `Precio_Historico` y `Costo_Historico` quedan fijos en la línea. `Subtotal` y `Total` se guardan como quedaron en el ticket.
+
+`Cash_In` es el monto base al abrir. `Monto_Contado` es el efectivo físico al cerrar. `Diferencia` es `Monto_Contado` menos el efectivo esperado (`Cash_In` + ventas registradas − gastos). `Cash_Out` sale del modelo: no distinguía un retiro de un conteo, y el retiro ya está en `GASTO`. El usuario del gasto es el usuario que abrió esa caja.
+
+Toda venta es en efectivo. `Monto_Recibido` es el dinero que entrega el cliente y el vuelto es `Monto_Recibido` − `Total`. Una venta anulada no entra en el efectivo esperado. QR, tarjeta y transferencia quedan fuera de este planteamiento, así que no existe `METODO_PAGO`.
+
+`Estado` en producto y usuario admite activo o inactivo. En caja, abierta o cerrada. En venta, registrada o anulada.
 
 ### Relaciones y Cardinalidades Principales
 * **CATEGORIA (1) — (N) PRODUCTO** (*CLASIFICA*)
@@ -50,10 +59,15 @@ Finalmente, el sistema debe registrar cada operación de venta detallando las ca
 * **USUARIO (1) — (N) CAJA** (*ABRE*)
 * **CAJA (1) — (N) GASTO** (*GENERA*)
 * **CAJA (1) — (N) VENTA** (*REALIZA*)
-* **PERSONA (1) — (N) VENTA** (*COMPRA*)
-* **METODO_PAGO (1) — (N) VENTA** (*PAGA*)
+* **PERSONA (0..1) — (N) VENTA** (*COMPRA*)
 * **VENTA (1) — (N) DETALLE_VENTA** (*GENERA / CONTIENE*)
-* **PRODUCTO (1) — (N) DETALLE_VENTA** (*INCLUYE*)
+* **LOTE (1) — (N) DETALLE_VENTA** (*DESCUENTA*)
+
+Cada línea de venta descuenta un lote. El producto vendido se conoce por ese lote, así que `DETALLE_VENTA` ya no se relaciona directo con `PRODUCTO`: las dos rutas podían contradecirse.
+
+`PERSONA` es opcional en la venta. El cobro de mostrador puede quedar sin cliente; si el cliente está en el directorio, la venta apunta a una sola persona.
+
+La recepción de mercadería y la merma todavía no tienen entidad. Esas relaciones se agregan cuando existan sus tablas.
 
 ## 4. Anexo: Entrevistas
 
@@ -128,13 +142,13 @@ Finalmente, el sistema debe registrar cada operación de venta detallando las ca
 
 ### 5.5. Matriz Resumen del Proceso de Normalización
 
-A modo de síntesis y para evidenciar el recorrido metodológico aplicado sobre el sistema del Minimarket "Santiago", la siguiente tabla detalla cómo se estructuraron las 11 tablas del sistema, relacionando cada nivel de normalización con el problema operativo específico que vino a resolver:
+A modo de síntesis y para evidenciar el recorrido metodológico aplicado sobre el sistema del Minimarket "Santiago", la siguiente tabla detalla cómo se estructuraron las 10 tablas del sistema, relacionando cada nivel de normalización con el problema operativo específico que vino a resolver:
 
 | Nivel / Forma Normal | Entidades / Tablas Generadas | Problema Operativo y Anomalía Resuelta |
 | :--- | :--- | :--- |
 | **Primera Forma Normal (1FN)** | `VENTA`, `DETALLE_VENTA` | **Eliminación de grupos repetitivos:** Se rompió la tabla plana (0FN) separando la cabecera del ticket de sus líneas de compra, garantizando atomicidad y congelando el histórico de precios por ítem. |
 | **Segunda Forma Normal (2FN)** | `PRODUCTO`, `LOTE` | **Eliminación de dependencias parciales:** Se desacoplaron los datos maestros del artículo y las partidas físicas de inventario, permitiendo un control estricto de stock mínimo, costos y caducidades  sin duplicidad. |
-| **Tercera Forma Normal (3FN)** | `CATEGORIA`, `PERSONA`, `METODO_PAGO` | **Eliminación de dependencias transitivas:** Se aislaron los catálogos fijos y el directorio unificado de clientes/proveedores, evitando que los atributos no clave dependan unos de otros. |
+| **Tercera Forma Normal (3FN)** | `CATEGORIA`, `PERSONA` | **Eliminación de dependencias transitivas:** Se aislaron la categoría y el directorio unificado de clientes/proveedores, evitando que los atributos no clave dependan unos de otros. |
 | **Tercera Forma Normal (3FN - Control)** | `CAJA`, `GASTO` | **Trazabilidad operacional:** Se estructuró el control estricto de turnos, aperturas con base monetaria (`Cash_In`) y la justificación formal de salidas menores de efectivo. |
 | **Soporte y Seguridad** | `CONFIGURACION`, `USUARIO` | **Segregación de roles y parámetros:** Se centralizó la configuración global del negocio clave-valor y se establecieron permisos diferenciados entre administradores y cajeros. |
 

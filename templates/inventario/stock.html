@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Stock · Minimarket Santiago{% endblock %}
+
+{% block content %}
+<p class="kicker">Administración</p>
+<h1>Stock</h1>
+<p>La cantidad vive en cada lote. Al guardar, cambia lo que queda en la góndola.</p>
+<p class="acciones">
+  <a class="boton" href="{% url 'inventario:entrada' %}">Nueva entrada</a>
+</p>
+<table>
+  <thead>
+    <tr>
+      <th>Producto</th>
+      <th>Lote</th>
+      <th>Vence</th>
+      <th>Quedan</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for lote in lotes %}
+      <tr>
+        <td>{{ lote.producto.nombre }}</td>
+        <td>{{ lote.codigo_lote }}</td>
+        <td>{{ lote.fecha_vencimiento|date:"d/m/Y"|default:"—" }}</td>
+        <td colspan="2">
+          <form class="ajuste" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="lote" value="{{ lote.pk }}">
+            <input name="cant_actual" inputmode="decimal" value="{{ lote.cant_actual|floatformat:'-3' }}" required>
+            <button type="submit">Guardar</button>
+          </form>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5">Todavía no hay lotes.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% include "incluye/paginacion.html" with pagina=pagina %}
+{% endblock %}
